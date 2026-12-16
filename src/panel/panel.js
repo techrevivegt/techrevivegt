@@ -1171,7 +1171,7 @@
           h("div", { class: "cert-req__main" },
             h("label", { class: "field__label" }, "Nombre en el certificado"), name,
             h("p", { class: "cert-req__meta" }, h("strong", {}, c.curso_titulo), ` · alumno: ${c.usuario || "—"} · solicitado ${fmtDT(c.solicitado)}`),
-            h("p", { class: "cert-req__meta" }, `Progreso: ${p.hechas ?? "?"} de ${p.total ?? "?"} lecciones`, p.nota != null ? ` · nota de evaluación: ${p.nota}%` : "", p.faltan > 0 ? h("span", { class: "badge badge--warn", style: "margin-left:6px" }, `le faltan ${p.faltan}`) : h("span", { class: "badge badge--ok", style: "margin-left:6px" }, "curso completo"))),
+            h("p", { class: "cert-req__meta" }, `Progreso: ${p.hechas ?? "?"} de ${p.total ?? "?"} lecciones`, p.nota != null ? ` · nota de evaluación: ${p.nota}%` : "", p.faltan > 0 ? h("span", { class: "badge badge--warn", style: "margin-left:6px" }, `le faltan ${p.faltan}`) : h("span", { class: "badge badge--ok", style: "margin-left:6px" }, "curso completo"), c.pago === "reportado" ? h("span", { class: "badge badge--warn", style: "margin-left:6px" }, "🟡 pago reportado — verificá el comprobante antes de aprobar") : null)),
           h("div", { class: "cert-req__side" },
             h("label", { class: "field__label" }, "Horas"), horas,
             h("div", { class: "cert-req__btns" },
@@ -1197,6 +1197,11 @@
               h("button", { class: "btn btn--ghost btn--sm", type: "button", onclick: () => { const n = prompt("Corregir el nombre del participante:", c.nombre); if (n && n.trim() && n !== c.nombre) act({ id: c.id, accion: "editar", nombre: n }, "Nombre corregido."); } }, "✎ Nombre"),
               h("button", { class: "btn btn--danger btn--sm", type: "button", onclick: () => { const m = prompt("¿Anular este certificado? Dejará de ser válido al verificarlo. Motivo:", ""); if (m !== null) act({ id: c.id, accion: "revocar", motivo: m }, "Certificado anulado."); } }, "⊘ Anular"));
           } else {
+            if (c.estado === "rechazado") actions.append(h("button", { class: "btn btn--ghost btn--sm", type: "button", onclick: async () => {
+              if (!confirm(`Emitir constancia de PARTICIPACIÓN para ${c.nombre} en «${c.curso_titulo}»?\n\nEl documento aclara que participó pero no alcanzó la finalización.`)) return;
+              try { const r = await api("POST", "certificados", { nombre: c.nombre, usuario: c.usuario || "", curso: c.curso || "", curso_titulo: c.curso_titulo, horas: c.horas || "", tipo: "participacion" });
+                toast("Constancia de participación emitida: " + r.id, "ok", 6000); renderCerts(sec); } catch (err) { if (err.message !== "sesión") toast(err.message, "error"); }
+            } }, "🎗 Dar participación"));
             if (c.estado === "revocado") actions.append(h("button", { class: "btn btn--ghost btn--sm", type: "button", onclick: () => act({ id: c.id, accion: "restaurar" }, "Certificado restaurado.") }, "↺ Restaurar"));
             actions.append(h("button", { class: "btn btn--danger btn--sm", type: "button", onclick: async () => {
               if (!confirm("¿Eliminar definitivamente este registro?")) return;
@@ -1206,7 +1211,7 @@
           return h("tr", {}, h("td", { class: "mono nowrap" }, c.id), h("td", {}, h("strong", {}, c.nombre), c.usuario ? h("small", { class: "muted-sm block" }, c.usuario) : null),
             h("td", {}, c.curso_titulo, c.horas ? h("small", { class: "muted-sm block" }, /[a-z]/i.test(c.horas) ? c.horas : `${c.horas} horas`) : null),
             h("td", { class: "nowrap" }, c.fecha ? fmtD(new Date(c.fecha + "T12:00:00").getTime()) : fmtD(c.emitido)),
-            h("td", {}, h("span", { class: `badge ${cls}` }, lbl), c.motivo ? h("small", { class: "muted-sm block" }, c.motivo) : null, c.origen === "manual" ? h("small", { class: "muted-sm block" }, "emitido manualmente") : null),
+            h("td", {}, h("span", { class: `badge ${cls}` }, lbl), c.estado === "aprobado" ? h("small", { class: "muted-sm block" }, (c.tipo === "participacion" ? "🎗 de participación" : "🏅 de finalización")) : null, c.pago === "reportado" ? h("small", { class: "muted-sm block" }, "pago reportado por el alumno") : null, c.motivo ? h("small", { class: "muted-sm block" }, c.motivo) : null, c.origen === "manual" ? h("small", { class: "muted-sm block" }, "emitido manualmente") : null),
             h("td", {}, actions));
         }));
       };
@@ -1217,7 +1222,10 @@
     }
 
     if (tab === "manual") {
-      const f = { nombre: h("input", { class: "input", maxlength: "90", required: true }), curso: h("select", { class: "input" }, h("option", { value: "" }, "— Elige un curso —"), ...d.cursos.map((c) => h("option", { value: c.id }, c.titulo)), h("option", { value: "__otro" }, "Otro curso o taller (escribir)…")),
+      const f = { nombre: h("input", { class: "input", maxlength: "90", required: true }), tipo: h("select", { class: "input" },
+          h("option", { value: "finalizacion" }, "🏅 Finalización — completó y aprobó el curso (lo ganó)"),
+          h("option", { value: "participacion" }, "🎗 Participación — se quedó sin ganar el curso")),
+        curso: h("select", { class: "input" }, h("option", { value: "" }, "— Elige un curso —"), ...d.cursos.map((c) => h("option", { value: c.id }, c.titulo)), h("option", { value: "__otro" }, "Otro curso o taller (escribir)…")),
         otro: h("input", { class: "input", maxlength: "90", placeholder: "Ej. Taller presencial de Excel" }), horas: h("input", { class: "input", maxlength: "20", placeholder: "Ej. 20" }), fecha: h("input", { class: "input", type: "date", value: today() }) };
       const otroBox = h("div", { class: "field", hidden: true }, h("label", {}, "Nombre del curso o taller"), f.otro);
       f.curso.addEventListener("change", () => { otroBox.hidden = f.curso.value !== "__otro"; const c = d.cursos.find((x) => x.id === f.curso.value); if (c && c.horas) f.horas.value = String(c.horas).replace(/\s*horas?$/i, ""); });
@@ -1227,7 +1235,7 @@
         e.preventDefault();
         const isOtro = f.curso.value === "__otro";
         const cur = d.cursos.find((x) => x.id === f.curso.value);
-        const payload = { nombre: f.nombre.value, curso: isOtro ? "" : f.curso.value, curso_titulo: isOtro ? f.otro.value : (cur ? cur.titulo : ""), horas: f.horas.value, fecha: f.fecha.value };
+        const payload = { nombre: f.nombre.value, tipo: f.tipo.value, curso: isOtro ? "" : f.curso.value, curso_titulo: isOtro ? f.otro.value : (cur ? cur.titulo : ""), horas: f.horas.value, fecha: f.fecha.value };
         if (!payload.nombre.trim() || !payload.curso_titulo.trim()) { toast("Escribe el nombre y elige el curso.", "error"); return; }
         btn.disabled = true;
         try {
@@ -1238,6 +1246,8 @@
       } }, h("div", { class: "card__body", style: "display:block;padding-top:18px" },
         h("p", { class: "intro" }, "Para cursos presenciales o personas que no usaron el aula. El certificado queda emitido de inmediato y se puede verificar con su código."),
         h("div", { class: "field" }, h("label", {}, "Nombre completo del participante"), f.nombre),
+        h("div", { class: "field" }, h("label", {}, "Tipo de certificado"), f.tipo,
+          h("p", { class: "muted-sm", style: "margin:4px 0 0" }, "«Finalización» es para quienes completaron y aprobaron (ganaron el curso). «Participación» reconoce el esfuerzo de quienes no alcanzaron a ganarlo; el certificado lo aclara.")),
         h("div", { class: "field" }, h("label", {}, "Curso"), f.curso), otroBox,
         h("div", { class: "grid-2" }, h("div", { class: "field" }, h("label", {}, "Horas (opcional)"), f.horas), h("div", { class: "field" }, h("label", {}, "Fecha del certificado"), f.fecha)),
         btn));
