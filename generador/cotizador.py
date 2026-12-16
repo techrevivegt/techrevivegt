@@ -238,6 +238,28 @@ def build_cotizador():
                 <button type="button" class="btn btn--whatsapp btn--block" id="btn-wa">{icon("whatsapp")} Enviar por WhatsApp</button>
                 <button type="button" class="btn btn--ghost-light btn--block btn--sm" id="btn-reset">{icon("refresh")} Nueva cotización</button>
               </div>
+              <div class="cotz-pago" id="cotz-pago" hidden>
+                <h3 class="cotz-pago__tit">{icon("card")} Pagá tu anticipo ahora</h3>
+                <dl class="cotz-pago__res">
+                  <div><dt>Total estimado</dt><dd data-pago="total">Q 0.00</dd></div>
+                  <div class="is-anticipo"><dt>Anticipo (<span data-pago="pct">50</span>%)</dt><dd data-pago="anticipo">Q 0.00</dd></div>
+                  <div><dt>Saldo al entregar</dt><dd data-pago="saldo">Q 0.00</dd></div>
+                </dl>
+                <p class="cotz-pago__nota">El anticipo agenda tu reparación y aparta repuestos. Al entregar, pagás solo el saldo.</p>
+                <a class="cotz-pago__btn cotz-pago__btn--card" href="#" target="_blank" rel="noopener" data-pago="link">
+                  {icon("card")} Pagar con tarjeta o Bitcoin <small>Visa · Mastercard · AMEX · BTC (Recurrente)</small>
+                </a>
+                <details class="cotz-pago__bank">
+                  <summary>{icon("bank")} Pagar por transferencia bancaria</summary>
+                  <dl>
+                    <div><dt>Banco</dt><dd data-pago="banco">—</dd></div>
+                    <div><dt>Cuenta</dt><dd data-pago="cuenta">—</dd></div>
+                    <div><dt>Tipo</dt><dd data-pago="tipo">—</dd></div>
+                    <div><dt>Titular</dt><dd data-pago="titular">—</dd></div>
+                  </dl>
+                </details>
+                <button type="button" class="btn btn--whatsapp btn--block btn--sm" data-pago="confirma">{icon("whatsapp")} Ya pagué: avisar y enviar comprobante</button>
+              </div>
               <p class="cotz-sum__saved" id="saved-note">{icon("check")} Se guarda automáticamente en este dispositivo.</p>
             </div>
           </aside>'''
