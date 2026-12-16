@@ -175,6 +175,7 @@
     out("anticipo", "− " + money(c.anticipo)); row("anticipo", c.anticipo > 0);
     out("saldo", money(c.saldo)); row("saldo", c.anticipo > 0);
     row("desde", c.desde);
+    pintaPago(c);
 
     // contador por categoría
     $$(".svc-cat").forEach(function (d) {
@@ -353,6 +354,41 @@
     else if (qpLogo.decode) qpLogo.decode().then(go, go);
     else qpLogo.onload = go;
   });
+
+
+  /* ---------- Pago del anticipo (config: Panel → Configuración general → pagos) ---------- */
+  var PAG = cfg.pagos || {};
+  var pagoCard = $("#cotz-pago");
+  var pagoHabilitado = !!pagoCard && PAG.habilitar !== false;
+  function pintaPago(c) {
+    if (!pagoHabilitado) return;
+    var total = (c && c.total) || 0;
+    pagoCard.hidden = !(total > 0);
+    if (!(total > 0)) return;
+    var pct = parseFloat(PAG.anticipo_pct) || 50;
+    var ant = Math.round(total * pct) / 100;
+    var saldo = Math.round((total - ant) * 100) / 100;
+    var setP = function (k, v) { var el = pagoCard.querySelector('[data-pago="' + k + '"]'); if (el) el.textContent = v; };
+    setP("total", money(total));
+    setP("pct", String(Math.round(pct)));
+    setP("anticipo", money(ant));
+    setP("saldo", money(saldo));
+    setP("banco", PAG.banco_nombre || "—");
+    setP("cuenta", PAG.banco_cuenta || "—");
+    setP("tipo", PAG.banco_tipo || "—");
+    setP("titular", PAG.banco_titular || "—");
+    var link = pagoCard.querySelector('[data-pago="link"]');
+    if (link) link.href = (PAG.recurrente_url || "").replace(/\s+/g, "");
+    var conf = pagoCard.querySelector('[data-pago="confirma"]');
+    if (conf && !conf.__listo) {
+      conf.__listo = true;
+      conf.addEventListener("click", function () {
+        var L = ["*Pago de anticipo TechRevive*", "Cotización No. " + field("numero"), "Anticipo: " + money(ant) + " · Total: " + money(total), "Adjunto mi comprobante."];
+        window.open("https://wa.me/" + (cfg.whatsapp || "") + "?text=" + encodeURIComponent(L.join("\n")), "_blank", "noopener");
+        guardaEnPanel(c, c.items.concat(c.parts), "Anticipo reportado por el cliente");
+      });
+    }
+  }
 
   /* ---------- Guardar la cotización en Panel → Solicitudes (siempre) ---------- */
   function guardaEnPanel(c, all, sint) {

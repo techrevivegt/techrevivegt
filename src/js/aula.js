@@ -98,7 +98,8 @@
       }
       if (c && c.estado === "solicitado") {
         box.classList.add("is-pending");
-        msg.innerHTML = "Recibimos tu solicitud a nombre de <strong>" + esc(c.nombre) + "</strong>. La estamos revisando; te avisaremos cuando esté lista.";
+        msg.innerHTML = "Recibimos tu solicitud a nombre de <strong>" + esc(c.nombre) + "</strong>. La estamos revisando; te avisaremos cuando esté lista." +
+          (c.pago === "reportado" ? " 🟡 <small>Estamos verificando tu pago.</small>" : "");
         return;
       }
       if (!online()) { msg.textContent = original + " La solicitud en línea aún no está activada: cuando termines, escríbenos por WhatsApp y te lo preparamos."; return; }
@@ -116,11 +117,27 @@
       var nombre = form.elements.nombre.value.trim().replace(/\s+/g, " ");
       if (nombre.split(" ").length < 2) { alert("Escribe tu nombre completo (nombre y apellido)."); return; }
       if (!confirm("Tu certificado dirá:\n\n" + nombre + "\n\n¿Está bien escrito?")) return;
+      var PAG = (cfg.pagos || {});
+      var PRECIO = parseFloat(PAG.cert_precio) || 0;
+      var cobrar = PAG.habilitar !== false && PRECIO > 0 && PAG.recurrente_url;
+      if (cobrar && !form.dataset.pagoConfirmado) {
+        var z = document.createElement("div");
+        z.className = "aula-cert__pago";
+        z.innerHTML = '<strong>Costo de emisión: Q' + PRECIO + '</strong>' +
+          '<span>Pagá con tarjeta (Visa · Mastercard · AMEX) o Bitcoin; al pagar, volvé y confirmá.</span>' +
+          '<a class="btn btn--primary btn--sm" href="' + esc(String(PAG.recurrente_url).replace(/\s+/g, "")) + '" target="_blank" rel="noopener">Pagar Q' + PRECIO + ' ahora ↗</a>' +
+          '<div class="aula-cert__pago-ops"><button type="button" class="btn btn--outline btn--sm">Ya pagué — enviar solicitud</button><button type="button" class="btn btn--ghost btn--sm">Ahora no</button></div>';
+        box.appendChild(z);
+        var ops = z.querySelectorAll("button");
+        ops[0].onclick = function () { form.dataset.pagoConfirmado = "1"; z.remove(); form.requestSubmit(); };
+        ops[1].onclick = function () { z.remove(); };
+        return;
+      }
       var btn = $('button[type="submit"]', form); btn.disabled = true; btn.textContent = "Enviando…";
       // primero se asegura de que el servidor tenga todo el progreso
       var d = done(), notas = read("notas", {});
       pushProgress(keys.filter(function (k) { return d[k]; }).map(function (k) { return { leccion: k, hecho: true, ts: d[k], nota: notas[k] }; }))
-        .then(function () { return api("POST", "certificados", { curso: curso, nombre: nombre }); })
+        .then(function () { return api("POST", "certificados", { curso: curso, nombre: nombre, pago: form.dataset.pagoConfirmado === "1" ? "reportado" : null }); })
         .then(function () { CERTS = null; return loadCerts(); })
         .then(render)
         .catch(function (e) { alert(e.message); })
