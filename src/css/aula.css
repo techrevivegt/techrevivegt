@@ -616,3 +616,8 @@ body.sim-dragging, body.sim-dragging * { cursor: grabbing !important; }
 /* Encabezado de nivel en el tablero (ocupa toda la fila del grid) */
 .aula-level-head { grid-column: 1 / -1; margin: 1.1rem 0 0; padding: .55rem .9rem; font-size: 1rem; color: var(--ink, #2f2a1e);
   background: linear-gradient(90deg, #f0e9d8, transparent); border-left: 4px solid var(--teal, #00756f); border-radius: 8px; }
+/* ---------- Pago del certificado ---------- */
+.aula-cert__pago { margin-top: 10px; padding: 12px 14px; border: 1px solid #a5f3fc; background: #ecfeff; border-radius: 12px; display: grid; gap: 8px; font-size: 13px; color: #164e63; }
+.aula-cert__pago strong { font-size: 15px; color: #0e7490; }
+.aula-cert__pago span { color: #155e75; }
+.aula-cert__pago-ops { display: flex; gap: 8px; flex-wrap: wrap; }
