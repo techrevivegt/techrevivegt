@@ -101,6 +101,16 @@ def escribir_config():
         "aulaVirtualUrl": g(CFG, "aula_virtual") or (aula_propia() and "/aula/ingresar") or "",
         "social": {k: (r.get(k) or "") for k in ("facebook", "instagram", "tiktok", "linkedin")},
         "formEndpoint": g(CFG, "formulario", "endpoint") or "",
+        "pagos": CFG.get("pagos") or {
+            "habilitar": True,
+            "recurrente_url": "PEGA_AQUI_TU_ENLACE_DE_COBRO_RECURRENTE",
+            "anticipo_pct": 50,
+            "cert_precio": 50,
+            "banco_nombre": "Tu Banco (editar)",
+            "banco_cuenta": "000-000000-0 (editar)",
+            "banco_tipo": "Cuenta monetaria GTQ",
+            "banco_titular": "TechRevive (editar)"
+        },
     }
     js = ("/* Archivo generado automáticamente desde el panel (Configuración general).\n"
           "   No lo edites a mano: los cambios se pierden en la siguiente publicación. */\n"

@@ -367,8 +367,10 @@ El aula mide automáticamente cuánto tiempo pasa cada alumno en cada lección (
 
 Tu sitio tiene un asistente llamado **Gucu** (inspirado en Gucumatz/Quetzalcóatl, la serpiente emplumada maya, con piel de circuitos azul neón). Aparece flotando en la esquina inferior derecha, saluda a los visitantes y les da consejos según la página donde estén (inicio, servicios, cotizador, contacto, seguimiento, diagnóstico).
 
-- **Vuela por la pantalla**: cada rato sale de paseo a otro rincón (inclinándose mientras vuela, como una guía animada) y regresa solito a su esquina. Nunca tapa contenido importante: pasea solo por la franja baja.
-- **Cualquiera lo puede agarrar y arrastrar** con el mouse o el dedo a donde quiera; al rato vuelve a su esquina.
+- **Asistente virtual con IA**: quieto en su esquina (sobre WhatsApp); no se mueve, no habla ni escribe por su cuenta. **Solo quien le da clic abre su chat** y puede escribirle lo que quiera: Gucu responde con la `IA del propio Worker` (`/api/gucu/chat`, modelos gratuitos de Cloudflare Workers AI) y **lee sus respuestas en voz alta** (botón 🔊/🤐 para silenciarse). Conoce servicios, cotizador, cursos gratis del aula, seguimiento de órdenes y el diagnóstico — y deriva al cotizador en precios.
+- **Bienvenida con voz grabada** (voz de deidad, `src/audio/gucu/saludo.mp3`) la primera vez que abren el chat; las respuestas libres de la IA las lee la voz del navegador. Si por alguna razón la IA del Worker no está activada, Gucu responde en «modo básico» con respuestas útiles por palabra clave y enlaces — nunca se queda callado.
+- Límites de buen uso: 15 mensajes por persona por hora y 100 respuestas de IA por día en todo el sitio (cuida el plan gratuito).
+- Cualquiera lo puede **agarrar y arrastrar**; el chat se abre encima de él dondequiera que esté; se cierra con la ✕ de la ventana.
 - **Habla con voz grabada de verdad** (voz de «deidad maya», no robotizada): 16 diálogos grabados en `src/audio/gucu/` que se reproducen también sin internet. Los navegadores exigen un primer clic en la página para activar el audio; después, Gucu habla con autonomía. El visitante apaga la voz con el botón 🔊.
 - **Dialogá con el visitante**: al darle clic presenta botones de conversación (🔧 Reparar / 🎓 Aprender / 💲 Cotizar / 👋 Solo saludaba), responde y **lleva al visitante a la página elegida**.
 - **Tiene 21 poses de acción** (`src/img/gucu-*.png|webp`): saludando al entrar, señalando al ofrecer opciones, guiñando al llevarte a otra página, soldador en Servicios, calculadora en el Cotizador, doctor en el Diagnóstico, lupa en el Seguimiento, teléfono en Contacto, graduado/pensando/riendo/dormido según el paseo, durmiendo si nadie lo mira 1 minuto, zen donde lo sueltes, mohín cómico si lo arrastrás mucho, y celebrando al volver a su esquina.
@@ -381,3 +383,21 @@ En el panel, sección **Certificados**, hay dos tipos:
 - **🏅 Finalización**: para quienes **completaron y aprobaron** el curso (los que sí ganaron). Las solicitudes que hacen los alumnos desde el aula son de este tipo.
 - **🎗 Participación**: reconocimiento para quienes **no alcanzaron a ganar** el curso. El documento dice claramente que es una constancia por haber participado, agradecimiento al esfuerzo. **Cómo emitirla**: (a) en la pestaña *Emisión manual* elegí el tipo «Participación», o (b) en la lista de certificados, los registros **rechazados** tienen el botón «🎗 Dar participación», que la emite de una vez con el nombre y curso del alumno.
 Ambos tipos se pueden verificar en la página pública `/certificado` con su código, que cambia el diseño y el texto según el tipo.
+
+## Cobros en línea (tarjetas y Bitcoin)
+El sitio ya puede **cobrar anticipos del cotizador** y la **emisión de certificados**, usando **Recurrente** (pasarela guatemalteca: Visa · Mastercard · AMEX · Bitcoin, en quetzales).
+
+### 1. Creá tu cuenta en Recurrente
+- Registrate en **recurrente.com** (plan gratuito, cobras con enlaces).
+- Creá un **«Enlace de cobro»** de monto libre (el cliente decide el monto) y copiá su URL.
+
+### 2. Activá tus datos en el panel
+- **Panel → Configuración general** (o el archivo `content/configuracion.json` en GitHub): en la sección **pagos** pegá tu enlace en `recurrente_url`, y editá: porcentaje de anticipo (`anticipo_pct`, por defecto 50), precio del certificado (`cert_precio`, por defecto Q50) y los datos de tu cuenta bancaria para transferencias.
+- Si querés apagar los cobros temporalmente: `"habilitar": false`.
+
+### 3. Cómo funciona
+- **Cotizador**: al elegir servicios aparece la tarjeta «Pagá tu anticipo ahora» con total, anticipo y saldo (estilo carrito), botón de pago con tarjeta o Bitcoin (abre tu enlace de Recurrente), datos de transferencia desplegables y botón «Ya pagué: avisar por WhatsApp» que también guarda el aviso en el panel.
+- **Certificados (aula)**: al completar el curso y solicitar el certificado, el alumno ve el costo (Q50), un botón para pagar con tu enlace de Recurrente y «Ya pagué». En el panel la solicitud aparece con el sello **«🟡 pago reportado — verificá el comprobante antes de aprobar»** — aprobás solo cuando confirmás el depósito.
+- Recurrente te notifica cada cobro por correo/app; el sitio te marca quién reportó pagar y vos verificás en tu cuenta de Recurrente o banco.
+
+> Nota de seguridad: la verificación del pago la hacés vos mirando tu cuenta de Recurrente (2 segundos). Cuando quieras verificación 100% automática, pedime el webhook de Recurrente (requiere su API).
