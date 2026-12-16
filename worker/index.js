@@ -460,7 +460,7 @@ async function handleAulaApi(request, env, url, route, method) {
   }
 
   if (route === "aula/certificados" && method === "GET") {
-    const rows = (await env.DB.prepare("SELECT id, curso, curso_titulo, nombre, estado, motivo, COALESCE(tipo,'finalizacion') AS tipo, solicitado, emitido FROM certificados WHERE usuario = ? ORDER BY solicitado DESC").bind(s.usuario).all()).results || [];
+    const rows = (await env.DB.prepare("SELECT id, curso, curso_titulo, nombre, estado, motivo, COALESCE(tipo,'finalizacion') AS tipo, pago, solicitado, emitido FROM certificados WHERE usuario = ? ORDER BY solicitado DESC").bind(s.usuario).all()).results || [];
     return json({ items: rows });
   }
 
@@ -478,8 +478,8 @@ async function handleAulaApi(request, env, url, route, method) {
     if (st.faltan > 0) return json({ error: `Te faltan ${st.faltan} lección(es) por completar.` }, 400);
     const nombre = cleanName(body.nombre) || s.user.n;
     const id = certId();
-    await env.DB.prepare("INSERT INTO certificados (id, usuario, nombre, curso, curso_titulo, horas, nota, estado, origen, tipo, solicitado) VALUES (?, ?, ?, ?, ?, ?, ?, 'solicitado', 'aula', 'finalizacion', ?)")
-      .bind(id, s.usuario, nombre, cid, c.t, String(c.h || ""), st.nota, Date.now()).run();
+    await env.DB.prepare("INSERT INTO certificados (id, usuario, nombre, curso, curso_titulo, horas, nota, estado, origen, tipo, pago, solicitado) VALUES (?, ?, ?, ?, ?, ?, ?, 'solicitado', 'aula', 'finalizacion', ?, ?)")
+      .bind(id, s.usuario, nombre, cid, c.t, String(c.h || ""), st.nota, b.pago === "reportado" ? "reportado" : (b.pago === "exento" ? "exento" : null), Date.now()).run();
     return json({ ok: true, id, estado: "solicitado" });
   }
 
@@ -523,7 +523,7 @@ function ensureSchema(env) {
       env.DB.prepare("CREATE INDEX IF NOT EXISTS secciones_ts ON secciones(ts)"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS progreso (usuario TEXT NOT NULL, leccion TEXT NOT NULL, ts INTEGER NOT NULL, nota INTEGER, PRIMARY KEY (usuario, leccion))"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS tiempo (usuario TEXT NOT NULL, leccion TEXT NOT NULL, segundos INTEGER NOT NULL DEFAULT 0, actualizado INTEGER, PRIMARY KEY (usuario, leccion))"),
-      env.DB.prepare("CREATE TABLE IF NOT EXISTS certificados (id TEXT PRIMARY KEY, usuario TEXT, nombre TEXT NOT NULL, curso TEXT, curso_titulo TEXT NOT NULL, horas TEXT, nota INTEGER, estado TEXT NOT NULL, origen TEXT, motivo TEXT, tipo TEXT DEFAULT 'finalizacion', solicitado INTEGER, emitido INTEGER, fecha TEXT)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS certificados (id TEXT PRIMARY KEY, usuario TEXT, nombre TEXT NOT NULL, curso TEXT, curso_titulo TEXT NOT NULL, horas TEXT, nota INTEGER, estado TEXT NOT NULL, origen TEXT, motivo TEXT, tipo TEXT DEFAULT 'finalizacion', pago TEXT, solicitado INTEGER, emitido INTEGER, fecha TEXT)"),
       env.DB.prepare("CREATE INDEX IF NOT EXISTS cert_usuario ON certificados(usuario, curso)"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS eventos (id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, pid TEXT, vid TEXT, tipo TEXT NOT NULL, etiqueta TEXT, ruta TEXT, seccion TEXT)"),
       env.DB.prepare("CREATE INDEX IF NOT EXISTS eventos_ts ON eventos(ts)"),
@@ -538,6 +538,7 @@ function ensureSchema(env) {
     /* la columna tipo (finalizacion/participacion) en bases ya existentes */
     schemaReady = schemaReady.then(async () => {
       try { await env.DB.prepare("ALTER TABLE certificados ADD COLUMN tipo TEXT").run(); } catch (e) { /* columna ya existe */ }
+      try { await env.DB.prepare("ALTER TABLE certificados ADD COLUMN pago TEXT").run(); } catch (e) { /* columna ya existe */ }
     });
   }
   return schemaReady;
